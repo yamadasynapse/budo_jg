@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ぶどう看破">
+<meta name="theme-color" content="#1d0b28">
+<title>ぶどう看破カウンター</title>
+<meta name="claude:search" content="ジャグラーシリーズの設定判別カウンター。機種を選び、ぶどう・チェリー・単独BIG・チェリー重複BIG・単独REG・チェリー重複REGをタップで数えると、設定1〜6の期待度がバーで出る。差枚からのぶどう逆算と、設定ごとの確率表も付いた小役カウンター兼設定推測ツールで、濃いぶどう色の画面に大きなぶどうボタンが並ぶ。ミニ表示では画面を上下に分け、上にURLのページやYouTube動画を表示しながら下の大きな6つのボタンで数えられ、つまみで境目を動かせる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1d0b28;--pan:#2a1237;--pan2:#381a4b;--ink:#f8f1fd;--mut:#c9b6d8;--gr:#7a3cb2;--ac:#ff3d6b;--ln:rgba(255,255,255,.14)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.band{padding-block:clamp(18px,3vw,40px);padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px;font-weight:800}
+.note{color:var(--mut);font-size:13px;margin:6px 0 0}
+.scroll{overflow-x:auto}
+select,input:not([type=checkbox]){background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;font-size:17px;min-height:48px;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:8px}
+.head{display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;justify-content:space-between}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0;font-weight:800}
+.sub{margin:8px 0 0;color:var(--mut);font-size:15px}
+.msel{display:grid;gap:4px;flex:1 1 260px;max-width:440px;font-size:13px;color:var(--mut)}
+.msel select{color:var(--ink);font-weight:800}
+.smp{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--pan2);border-radius:12px;padding:10px 12px;font-size:14px}
+.smp[hidden]{display:none}
+.mon{background:transparent;box-shadow:inset 0 0 0 2px var(--ac);border-radius:999px;padding:10px 18px;min-height:48px;font-weight:800}
+.smp button{background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 16px;font-weight:800;min-height:44px}
+</style>
+<header class="band top">
+ <div class="wrap head">
+  <div>
+   <h1>ぶどう看破カウンター</h1>
+   <p class="sub">ぶどう確率を軸に、ボーナスとチェリー重複の内訳まで合わせて設定を読む</p>
+  </div>
+  <label class="msel">機種
+   <select id="mach">
+    <option value="neoim">ネオアイムジャグラーEX</option>
+    <option value="myj6">マイジャグラーVI</option>
+    <option value="funky2">ファンキージャグラー2</option>
+    <option value="gogo3">ゴーゴージャグラー3</option>
+    <option value="girls">ジャグラーガールズSS</option>
+    <option value="imex">アイムジャグラーEX</option>
+    <option value="myj5">マイジャグラーV</option>
+    <option value="happy8">ハッピージャグラーVⅢ</option>
+    <option value="mister">ミスタージャグラー</option>
+   </select>
+  </label>
+  <button type="button" id="miniOn" class="mon">ミニ表示（動画を見ながら数える）</button>
+ </div>
+ <div class="wrap"><div class="smp" id="smp" hidden><span>サンプルデータを表示中です。カウントや入力を始めると0からになります。</span><button id="clr" type="button">0から始める</button></div></div>
+</header>
+
+<style>
+.main{display:grid;gap:20px}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:12px}}
+.cnt{display:grid;gap:12px}
+.tile{display:flex;gap:8px}
+.tap{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:12px;border-radius:18px;padding:12px 14px;text-align:left;min-height:68px;transition:transform .08s}
+.tap:active{transform:scale(.98)}
+.tap svg{grid-row:span 2}
+.tap b{grid-row:span 2;display:inline-block;font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.lb{font-weight:800;font-size:18px;line-height:1.2}
+.rt{font-size:15px;color:var(--mut);font-variant-numeric:tabular-nums}
+.dec{flex:none;width:48px;border-radius:14px;background:rgba(255,255,255,.09);font-size:26px;font-weight:800}
+@media(min-width:480px){.dec{width:56px}}
+.hero .tap{background:var(--gr);min-height:136px;padding:14px 16px}
+.hero .tap b{font-size:clamp(40px,11vw,68px)}
+.hero .lb{font-size:24px}
+.hero .rt{color:#efe2fa;font-size:20px}
+.hero .dec{background:#4c2372}
+.ch .tap{background:var(--pan2)}
+.bon{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.bon .tap{grid-template-columns:minmax(0,1fr);row-gap:2px;min-height:80px}
+.bon .tap b{grid-row:auto;font-size:30px}
+.bon .lb{display:flex;align-items:center;gap:4px;font-size:17px}
+.bon .dec{width:44px}
+.big .tap{background:var(--ac);color:#fff}
+.reg .tap{background:transparent;box-shadow:inset 0 0 0 2px var(--ac)}
+.pop{animation:pop .18s ease-out}
+@keyframes pop{50%{transform:scale(1.16)}}
+.mini{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end;height:120px;padding:6px 2px 0}
+.mb{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;text-align:center;row-gap:3px}
+.mb b{font-size:13px;font-variant-numeric:tabular-nums}
+.mb i{align-self:end;display:block;background:#8d6aa8;border-radius:6px 6px 2px 2px;transition:height .25s}
+.mb.hi i{background:var(--ac)}
+.mb span{font-size:13px;color:var(--mut)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.acts button{background:var(--pan2);border-radius:999px;padding:10px 18px;min-height:44px;font-weight:800}
+.gin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:4px}
+.gin label{display:grid;gap:4px;font-size:13px;color:var(--mut);align-content:end}
+.gin .w{grid-column:1/-1}
+.gin input{color:var(--ink);font-size:20px;font-weight:800}
+.own{grid-column:1/-1;font-size:14px;color:var(--mut);margin:0}
+.ck2{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px}
+.ck2 input{width:22px;height:22px;flex:none;accent-color:var(--ac)}
+</style>
+<main class="band" style="padding-top:6px"><div class="wrap main">
+<section class="cnt" aria-label="カウンター">
+ <div class="tile hero">
+  <button class="tap" type="button" data-k="grape">
+   <svg viewBox="0 0 64 72" width="52" height="58" aria-hidden="true"><path d="M33 3c-1 6 0 10 2 15" stroke="#7a5532" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M35 11c7-9 20-8 25-1-8 7-18 8-25 1z" fill="#62b04a"/><path d="M36 11c8-2 15-2 23-1" stroke="#3f862f" stroke-width="1.5" fill="none"/><g fill="#40165f"><circle cx="24" cy="29" r="8.5"/><circle cx="40" cy="29" r="8.5"/><circle cx="32" cy="45" r="8.5"/></g><g fill="#8a4cc4"><circle cx="16" cy="24" r="8.5"/><circle cx="32" cy="21" r="8.5"/><circle cx="48" cy="24" r="8.5"/><circle cx="24" cy="38" r="8.5"/><circle cx="40" cy="38" r="8.5"/><circle cx="32" cy="54" r="8.5"/></g><g fill="#5c2489"><path d="M24.5 30a8.5 8.5 0 0 1-12 0 8.5 8.5 0 0 0 12 0z"/><path d="M32.5 60a8.5 8.5 0 0 0 6-12 8.5 8.5 0 0 1-6 12z"/></g><g fill="#e4cdfa" opacity=".75"><ellipse cx="13" cy="21" rx="2.6" ry="1.9"/><ellipse cx="29" cy="18" rx="2.6" ry="1.9"/><ellipse cx="45" cy="21" rx="2.6" ry="1.9"/><ellipse cx="21" cy="35" rx="2.6" ry="1.9"/><ellipse cx="37" cy="35" rx="2.6" ry="1.9"/><ellipse cx="29" cy="51" rx="2.6" ry="1.9"/></g></svg>
+   <span class="lb">ぶどう</span>
+   <span class="rt" id="r-grape">—</span>
+   <b id="n-grape">0</b>
+  </button>
+  <button class="dec" type="button" data-d="grape" aria-label="ぶどうを1つ減らす">−</button>
+ </div>
+ <div class="mini" id="mini" role="img" aria-label="設定1から6の期待度"></div>
+ <div class="tile ch">
+  <button class="tap" type="button" data-k="cherry">
+   <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 15C9 9 12 5 18 3M16.5 15c0-5 0-8 1.5-12" stroke="#62b04a" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="8" cy="17" r="5" fill="#d81f47"/><circle cx="16.5" cy="17.5" r="4.6" fill="#ff4d6d"/><circle cx="6.5" cy="15.3" r="1.3" fill="#fff" opacity=".6"/><circle cx="15.2" cy="16" r="1.2" fill="#fff" opacity=".6"/></svg>
+   <span class="lb">チェリー（非重複）</span>
+   <span class="rt" id="r-cherry">—</span>
+   <b id="n-cherry">0</b>
+  </button>
+  <button class="dec" type="button" data-d="cherry" aria-label="チェリーを1つ減らす">−</button>
+ </div>
+ <div class="bon">
+  <div class="tile big"><button class="tap" type="button" data-k="sB"><span class="lb">単独BIG</span><b id="n-sB">0</b></button><button class="dec" type="button" data-d="sB" aria-label="単独BIGを1つ減らす">−</button></div>
+  <div class="tile big"><button class="tap" type="button" data-k="cB"><span class="lb"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 15C9 9 12 5 18 3M16.5 15c0-5 0-8 1.5-12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="8" cy="17" r="5" fill="#fff"/><circle cx="16.5" cy="17.5" r="4.6" fill="#ffe3ea"/></svg>チェリーBIG</span><b id="n-cB">0</b></button><button class="dec" type="button" data-d="cB" aria-label="チェリー重複BIGを1つ減らす">−</button></div>
+  <div class="tile reg"><button class="tap" type="button" data-k="sR"><span class="lb">単独REG</span><b id="n-sR">0</b></button><button class="dec" type="button" data-d="sR" aria-label="単独REGを1つ減らす">−</button></div>
+  <div class="tile reg"><button class="tap" type="button" data-k="cR"><span class="lb"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 15C9 9 12 5 18 3M16.5 15c0-5 0-8 1.5-12" stroke="#62b04a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="8" cy="17" r="5" fill="#d81f47"/><circle cx="16.5" cy="17.5" r="4.6" fill="#ff4d6d"/></svg>チェリーREG</span><b id="n-cR">0</b></button><button class="dec" type="button" data-d="cR" aria-label="チェリー重複REGを1つ減らす">−</button></div>
+ </div>
+ <label class="ck2"><input type="checkbox" id="useSplit" checked>チェリー重複を見分けて数えている（BAR狙い）</label>
+ <div class="acts"><button type="button" id="undo">1つ戻す</button><button type="button" id="copy">結果をコピー</button><span class="note" id="msg" role="status"></span></div>
+ <div class="gin">
+  <label class="w">現在の総回転数（データカウンター）<input id="gNow" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+  <label>BIG合計<input id="bigT" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+  <label>REG合計<input id="regT" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+  <label class="w">打ち始めの総回転数（朝一から打つなら0）<input id="g0" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+  <p class="own" id="own"></p>
+ </div>
+</section>
+
+<style>
+.side{background:var(--pan);border-radius:20px;padding:18px 16px}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi div{display:grid}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi b{font-size:clamp(26px,4.6vw,40px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi .a b{color:var(--ac)}
+.seg{display:flex;gap:4px;margin:16px 0 12px;background:var(--bg);padding:4px;border-radius:999px}
+.seg button{flex:1;border-radius:999px;padding:8px 6px;min-height:44px;background:transparent;font-weight:800;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--gr);color:#fff}
+.bars{display:grid;gap:7px}
+.row{display:grid;grid-template-columns:3.4em minmax(0,1fr) 3.8em;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.row i{display:block;height:22px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}
+.row u{display:block;height:100%;background:#8d6aa8;border-radius:6px;transition:width .25s}
+.row.hi u{background:var(--ac)}
+.row b{text-align:right}
+.gl{margin:14px 0 0;font-size:16px}
+.gl b{color:var(--ac)}
+.warn{margin:10px 0 0;padding-left:1.2em;color:#ffb8c8;font-size:14px}
+.warn:empty{display:none}
+</style>
+<section class="side" aria-label="判定">
+ <h2>設定の期待度</h2>
+ <div class="kpi">
+  <div class="a"><span>設定4以上</span><b id="k4">—</b></div>
+  <div><span>設定6</span><b id="k6">—</b></div>
+  <div><span>期待機械割</span><b id="kr">—</b></div>
+ </div>
+ <div class="seg" role="group" aria-label="判別に使う要素">
+  <button type="button" data-v="all" aria-pressed="true">総合</button>
+  <button type="button" data-v="grape" aria-pressed="false">ぶどう</button>
+  <button type="button" data-v="bonus" aria-pressed="false">ボーナス</button>
+ </div>
+ <div class="bars" id="bars"></div>
+ <p class="gl" id="gl"></p>
+ <p class="note" id="need"></p>
+ <p class="note" id="used"></p>
+ <p class="note" id="mnote"></p>
+ <ul class="warn" id="warn"></ul>
+</section>
+</div></main>
+
+<style>
+.tb{background:var(--pan)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--ln);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--pan)}
+thead th{font-size:13px;color:var(--mut);font-weight:500}
+td small{color:var(--mut);font-size:12px}
+td.o{font-weight:800}
+td.near{color:var(--ac);font-weight:800}
+td.na{color:var(--mut)}
+</style>
+<section class="band tb"><div class="wrap">
+ <h2>実測と設定ごとの確率</h2>
+ <div class="scroll"><table>
+  <thead><tr><th>項目</th><th>実測</th><th>設定1</th><th>設定2</th><th>設定3</th><th>設定4</th><th>設定5</th><th>設定6</th></tr></thead>
+  <tbody id="tb"></tbody>
+ </table></div>
+ <p class="note">色付きの数字は実測に一番近い設定。ぶどう・チェリー・単独／チェリーボーナスは自分で回したG数、BIG・REG・合算は総回転数で割っています。</p>
+</div></section>
+
+<style>
+.rv{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:700px){.rv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.rv label{display:grid;gap:4px;font-size:13px;color:var(--mut);align-content:end}
+.rv input,.rv select{color:var(--ink)}
+.df{display:flex;gap:8px}
+.df button{flex:none;width:56px;border-radius:12px;background:var(--pan2);font-weight:800;font-size:20px}
+.ck{display:flex!important;align-items:center;gap:10px;font-size:16px!important;color:var(--ink)!important;min-height:48px}
+.ck input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--ac)}
+.out{font-size:18px;margin:14px 0 0}
+.out b{font-size:30px;color:var(--ac)}
+</style>
+<section class="band"><div class="wrap">
+ <h2>差枚からぶどうを逆算</h2>
+ <p class="note">途中から座った台でも、データサイトの差枚と総回転数・BIG合計・REG合計から、その日のぶどう確率を推定します。</p>
+ <div class="rv">
+  <label>差枚（マイナスは±で切り替え）<span class="df"><input id="diff" type="number" inputmode="numeric" placeholder="例 1000"><button type="button" id="sign" aria-label="プラスとマイナスを切り替える">±</button></span></label>
+  <label>その台の打ち方
+   <select id="play"><option value="aim">チェリー狙い（ベル・ピエロは取りこぼし）</option><option value="full">フル攻略（ベル・ピエロも取る）</option></select>
+  </label>
+  <label class="ck"><input type="checkbox" id="useRev">判別に使うぶどうを逆算値に切り替える</label>
+ </div>
+ <p class="out" id="revOut"></p>
+ <p class="note" id="revNote"></p>
+</div></section>
+
+<style>
+.op{background:var(--pan)}
+.og{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:700px){.og{grid-template-columns:minmax(0,1fr) auto;align-items:end}}
+.og label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.og select{color:var(--ink)}
+#reset{background:transparent;box-shadow:inset 0 0 0 2px var(--ac);border-radius:999px;padding:10px 20px;min-height:48px;font-weight:800}
+#reset[data-armed]{background:var(--ac);color:#fff}
+details{margin-top:18px;background:var(--bg);border-radius:14px;padding:12px 16px}
+summary{cursor:pointer;font-weight:800;min-height:32px}
+details ul{padding-left:1.2em;margin:8px 0}
+details li{margin:6px 0;font-size:14px}
+details a{color:#e7c8ff}
+</style>
+<section class="band op"><div class="wrap">
+ <h2>計算の前提</h2>
+ <div class="og">
+  <label>事前分布（設定の入りやすさの仮定）
+   <select id="prior">
+    <option value="flat">均等（仮定なし）</option>
+    <option value="low">低設定多め（通常営業の目安：設定1〜6＝45/20/15/10/5/5%）</option>
+    <option value="high">高設定多め（イベント・新装の目安：15/15/15/20/15/20%）</option>
+   </select>
+  </label>
+  <button type="button" id="reset">カウントを0に戻す</button>
+ </div>
+ <details>
+  <summary>数値の出どころと注意</summary>
+  <ul>
+   <li>BIG・REG確率と機械割は各機種の公表値です。</li>
+   <li>ぶどう確率はメーカー非公表で、解析サイトの推定値です。アイムEX・マイジャグV・ファンキー2・ゴージャグ3・ガールズSS・ハッピーVⅢ・ミスターはガリぞう調べの数値を使っています。</li>
+   <li>ネオアイムジャグラーEXはボーナス確率がアイムEXと同じため、アイムEXの数値を使っています。マイジャグラーVIはボーナス確率と機械割がVと同じため、Vの数値を使っています。</li>
+   <li>チェリー重複の内訳：マイジャグV（単独BIG・単独REG、なな徹のアプリ各設定300万G）、ファンキー2（単独BIG・単独REG、なな徹）、アイムEX（単独REG、ガリぞう調べ）、ハッピーVⅢ（チェリー重複BIG・REG、ガリぞう調べ）。ゴージャグ3・ガールズSS・ミスターは解析値がないため、内訳は判別に使わずBIG・REGの合計だけで見ます。重複の判別はBAR狙いで、左リールにチェリーが出たかどうかで数えてください。</li>
+   <li>BAR狙いをせず重複を見分けていないときは「チェリー重複を見分けて数えている」を外してください。内訳を判別に使わなくなります。</li>
+   <li>ぶどう・チェリーが0回のままなら「数えていない」とみなし、判別に使いません。</li>
+   <li>チェリー確率を判別に使うのは、設定差の数値があるマイジャグ（なな徹）とハッピーVⅢ（ガリぞう調べ）だけです。</li>
+   <li>逆算は、BIG純増（アイム系252枚、ほか240枚）、REG純増96枚、ぶどう8枚、チェリー2枚、ベル14枚、ピエロ10枚、リプレイ1/7.3で計算します。誤差が大きいので、判別に使うときは重みを7割にしています。</li>
+   <li>判定はベイズ推定です。各設定でいまの実測が出る確からしさに事前分布を掛けて、合計100%にしています。数千G程度ではブレが大きいので、目安として使ってください。</li>
+  </ul>
+  <p class="note">参照：
+   <a href="https://p-town.dmm.com/specials/4486">アイムEX・ネオアイム</a>／
+   <a href="https://p-town.dmm.com/specials/5444">マイジャグVI</a>／
+   <a href="https://p-town.dmm.com/machines/4029">マイジャグV（ぶどう）</a>／
+   <a href="https://nana-press.com/kaiseki/machine/191/8706/">マイジャグV（重複・チェリー）</a>／
+   <a href="https://p-town.dmm.com/machines/3961">ファンキー2（ぶどう）</a>／
+   <a href="https://nana-press.com/kaiseki/machine/142/8879/">ファンキー2（単独ボーナス）</a>／
+   <a href="https://nana-press.com/post/1623268/2">ゴージャグ3・ガールズSS・ミスター</a>／
+   <a href="https://nana-press.com/post/1595428/2">ハッピーVⅢ</a>
+  </p>
+ </details>
+</div></section>
+
+<style>
+.is-mini>header,.is-mini>main,.is-mini>section{display:none}
+/* ミニ表示：画面を「表示エリア」と「カウンター」に分ける。--mr はカウンターが使う高さの割合（つまみで変更）。--u は1%の高さ */
+.is-mini{--u:1vh}
+@supports (height:1dvh){.is-mini{--u:1dvh}}
+.is-mini{--mh:max(calc(var(--u)*100*var(--mr,.45)),240px)}
+.mview{display:none;position:fixed;left:0;right:0;top:0;bottom:var(--mh);flex-direction:column;gap:6px;padding:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) 20px max(8px,env(safe-area-inset-left,0px))}
+.is-mini .mview{display:flex}
+.is-mini.pt .mview{top:var(--mh);bottom:0;padding-top:20px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+.murl{flex:none;display:flex;gap:6px;margin:0}
+.murl input{flex:1 1 auto;min-height:40px;padding:6px 14px;font-size:16px;border-radius:999px}
+.murl button{flex:none;min-height:40px;min-width:44px;padding:0 14px;border-radius:999px;background:var(--pan2);font-weight:800;color:var(--ink)}
+.murl #mUrlX{padding:0;font-size:22px;line-height:1}
+.mvnote{flex:none;margin:0 6px;font-size:12px;line-height:1.45;color:var(--mut)}
+.mvnote:empty{display:none}
+.mvnote a{color:#ffb8c8;font-weight:800}
+.mframe{flex:1 1 auto;min-height:0;border-radius:12px;overflow:hidden;background:#000}
+.mframe iframe{display:block;width:100%;height:100%;border:0}
+.mvempty{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:0;padding:8px;text-align:center;color:var(--mut);font-size:13px;line-height:1.45;border:1px dashed var(--ln);border-radius:12px}
+.mvempty small{font-size:12px;opacity:.85}
+.mframe[hidden],.mvempty[hidden]{display:none}
+.dragging,.dragging *{-webkit-user-select:none;user-select:none}
+.dragging .mframe iframe{pointer-events:none}
+.mui{position:fixed;left:0;right:0;bottom:0;height:var(--mh);display:flex;flex-direction:column;gap:8px;padding:10px max(8px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));background:var(--pan);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
+.mui.top{top:0;bottom:auto;border-radius:0 0 20px 20px;padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:12px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.mui[hidden]{display:none}
+.mgrab{position:absolute;left:50%;top:-16px;width:96px;height:32px;transform:translateX(-50%);display:grid;place-items:center;border-radius:999px;cursor:ns-resize;touch-action:none;z-index:2}
+.mgrab::before{content:"";width:48px;height:6px;border-radius:3px;background:var(--mut);opacity:.8}
+.mgrab:hover::before,.dragging .mgrab::before{opacity:1;background:var(--ink)}
+.mui.top .mgrab{top:auto;bottom:-16px}
+.mtoast{position:absolute;left:50%;bottom:calc(100% + 22px);transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;font-weight:800;line-height:1.3;padding:4px 12px;border-radius:999px;white-space:nowrap;pointer-events:none;z-index:3}
+.mtoast:empty{display:none}
+.mui.top .mtoast{bottom:auto;top:calc(100% + 22px)}
+.mbar{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;font-size:13px;color:var(--mut)}
+.mst{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.mst b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.mst .k4 b{color:var(--ac)}
+.mst .ms{font-size:12px;color:#ffb8c8}
+.mst .ms[hidden]{display:none}
+.mctl{display:flex;align-items:center;gap:6px;margin-left:auto}
+.mctl label{display:flex;align-items:center;gap:6px}
+.mctl input{width:84px;min-height:36px;padding:4px 10px;font-size:16px;font-weight:800;color:var(--ink)}
+.mctl button{background:var(--pan2);border-radius:999px;padding:4px 14px;min-height:36px;font-size:14px;font-weight:800;color:var(--ink)}
+.mpad{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.45fr) repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));grid-template-areas:"g c sb cb" "g u sr cr";gap:6px}
+.mpad button{min-height:0;padding:4px 3px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:clamp(12px,min(calc(var(--mh)*.043),4vw),18px);line-height:1.15;text-align:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .08s}
+.mpad button:active{transform:scale(.96)}
+.mpad .ml{font-style:normal}
+.mpad .nw{white-space:nowrap}
+.mpad b{display:block;line-height:1;font-variant-numeric:tabular-nums;font-size:clamp(20px,min(calc(var(--mh)*.2 - 22px),13vw),56px)}
+.mpad b[data-n="3"]{font-size:clamp(18px,min(calc(var(--mh)*.167 - 18px),8.6vw),46px)}
+.mpad b[data-n="4"]{font-size:clamp(16px,min(calc(var(--mh)*.133 - 14px),6.4vw),38px)}
+#mp-g{grid-area:g;background:var(--gr);font-size:clamp(14px,min(calc(var(--mh)*.05),5vw),24px)}
+#mp-g b{font-size:clamp(32px,min(calc(var(--mh)*.267 - 20px),19vw),96px)}
+#mp-g b[data-n="3"]{font-size:clamp(28px,min(calc(var(--mh)*.233 - 16px),12.6vw),84px)}
+#mp-g b[data-n="4"]{font-size:clamp(22px,min(calc(var(--mh)*.183 - 12px),9.6vw),66px)}
+#mp-g span{font-size:clamp(12px,min(calc(var(--mh)*.042),4.2vw),20px);color:#efe2fa;font-variant-numeric:tabular-nums}
+#mp-c{grid-area:c;background:var(--pan2)}
+#mp-u{grid-area:u;background:var(--bg);color:var(--mut)}
+#mp-sb{grid-area:sb;background:var(--ac);color:#fff}
+#mp-cb{grid-area:cb;background:var(--ac);color:#fff}
+#mp-sr{grid-area:sr;box-shadow:inset 0 0 0 2px var(--ac)}
+#mp-cr{grid-area:cr;box-shadow:inset 0 0 0 2px var(--ac)}
+#mp-sr,#mp-cr{background:transparent}
+</style>
+<div class="mview" id="mview">
+ <form class="murl" id="murl" autocomplete="off" novalidate>
+  <input id="mUrl" type="url" inputmode="url" placeholder="YouTubeなどのURLを貼り付け" aria-label="表示するページのURL" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+  <button type="submit">表示</button>
+  <button type="button" id="mUrlX" aria-label="表示を閉じてURLを消す">×</button>
+ </form>
+ <p class="mvnote" id="mvnote"></p>
+ <div class="mframe" id="mframe" hidden></div>
+ <p class="mvempty" id="mvempty">URLを入れると、ここに表示します<small>動画の小窓（ピクチャ・イン・ピクチャ）を置く場所にも使えます</small></p>
+</div>
+<div class="mui" id="mui" hidden>
+ <div class="mgrab" id="mgrab" role="separator" aria-orientation="horizontal" aria-label="カウンターの大きさを変える（上下にドラッグ）" tabindex="0"></div>
+ <span class="mtoast" id="m-msg" role="status"></span>
+ <div class="mbar">
+  <div class="mst">
+   <span class="k4">設定4以上 <b id="m-k4">—</b></span>
+   <span>設定6 <b id="m-k6">—</b></span>
+   <span class="ms" id="m-smp" hidden>サンプル表示中</span>
+  </div>
+  <div class="mctl">
+   <label>総回転<input id="mG" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+   <button type="button" id="mPos">上へ</button>
+   <button type="button" id="miniOff">通常表示</button>
+  </div>
+ </div>
+ <div class="mpad">
+  <button type="button" id="mp-g" data-k="grape"><i class="ml">ぶどう</i><b id="m-grape">0</b><span id="m-rg">—</span></button>
+  <button type="button" id="mp-c" data-k="cherry"><i class="ml">チェリー</i><b id="m-cherry">0</b></button>
+  <button type="button" id="mp-sb" data-k="sB"><i class="ml"><span class="nw">単独</span><wbr>BIG</i><b id="m-sB">0</b></button>
+  <button type="button" id="mp-cb" data-k="cB"><i class="ml"><span class="nw">チェリー</span><wbr>BIG</i><b id="m-cB">0</b></button>
+  <button type="button" id="mp-u"><i class="ml">1つ<br>戻す</i></button>
+  <button type="button" id="mp-sr" data-k="sR"><i class="ml"><span class="nw">単独</span><wbr>REG</i><b id="m-sR">0</b></button>
+  <button type="button" id="mp-cr" data-k="cR"><i class="ml"><span class="nw">チェリー</span><wbr>REG</i><b id="m-cR">0</b></button>
+ </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const RAW={
+ imex:{n:'アイムジャグラーEX',big:[273.1,269.7,269.7,259.0,259.0,255.0],reg:[439.8,399.6,331.0,315.1,255.0,255.0],grape:[6.02,6.02,6.02,6.02,6.02,5.78],ch:null,chA:36,sReg:[630.15,574.88,474.90,448.88,364.09,364.09],rate:[97.0,98.0,99.5,101.1,103.3,105.5],bn:252,rn:96,bell:1092.27,clown:1092.27},
+ neoim:{n:'ネオアイムジャグラーEX',base:'imex',note:'ネオアイムはボーナス確率がアイムEXと同じため、ぶどう・重複はアイムEXの数値で計算しています。'},
+ myj5:{n:'マイジャグラーV',big:[273.1,270.8,266.4,254.0,240.1,229.1],reg:[409.6,385.5,336.1,290.0,268.6,229.1],grape:[5.90,5.85,5.80,5.78,5.76,5.66],ch:[38.43,38.29,37.04,35.89,35.82,35.79],chA:37,sBig:[410.28,408.72,413.62,379.31,348.71,345.22],sReg:[652.73,607.65,500.25,411.91,397.19,333.81],rate:[97.0,98.0,99.9,102.8,105.3,109.4],bn:240,rn:96,bell:1024,clown:1024},
+ myj6:{n:'マイジャグラーVI',base:'myj5',note:'マイジャグVIはボーナス確率と機械割がVと同じため、小役と重複はVの数値で計算しています。'},
+ funky2:{n:'ファンキージャグラー2',big:[266.4,259.0,256.0,249.2,240.1,219.9],reg:[439.8,407.1,366.1,322.8,299.3,262.1],grape:[5.94,5.92,5.88,5.83,5.76,5.67],ch:null,chA:35.62,sBig:[405.18,401.17,395.62,377.93,374.29,343.84],sReg:[644.60,562.32,504.96,451.06,417.18,361.75],rate:[97.0,98.5,99.8,102.0,104.3,109.0],bn:240,rn:96,bell:1092.27,clown:1092.27},
+ gogo3:{n:'ゴーゴージャグラー3',big:[259.04,258.02,257.00,254.02,247.31,234.90],reg:[354.25,332.67,306.24,268.59,247.31,234.90],grape:[6.25,6.20,6.15,6.07,6.00,5.92],ch:null,chA:35.5,rate:[97.2,98.2,99.4,101.6,103.8,106.5],bn:240,rn:96,bell:1092.27,clown:1092.27},
+ girls:{n:'ジャグラーガールズSS',big:[273.07,270.81,260.06,250.14,243.63,225.99],reg:[381.02,350.46,316.60,281.27,270.81,252.06],grape:[5.98,5.98,5.98,5.98,5.88,5.83],ch:null,chA:35,rate:[97.0,97.9,99.9,102.1,104.0,107.5],bn:240,rn:96,bell:1092.27,clown:1092.27},
+ happy8:{n:'ハッピージャグラーVⅢ',big:[273.1,270.8,263.2,254.0,239.2,226.0],reg:[397.2,362.1,332.7,300.6,273.1,256.0],grape:[6.05,6.01,5.98,5.83,5.81,5.79],ch:[62.24,62.47,62.95,64.00,64.57,65.34],chA:63.5,cBig:[1489.5,1489.5,1489.5,1213.6,1213.6,1213.6],cReg:[1057.0,993.0,885.6,809.1,728.2,642.5],rate:[97.0,98.1,99.9,102.9,105.8,108.4],bn:240,rn:96,bell:655.36,clown:655.36},
+ mister:{n:'ミスタージャグラー',big:[268.6,267.5,260.1,249.2,240.9,237.4],reg:[374.5,354.2,331.0,291.3,257.0,237.4],grape:[6.29,6.22,6.15,6.09,6.02,5.96],ch:null,chA:37.24,rate:[97.0,98.0,99.8,102.7,105.5,107.3],bn:240,rn:96,bell:655.4,clown:560.1}
+};
+const inv=a=>a.map(x=>1/x);
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const M={};
+for(const id of Object.keys(RAW)){
+ const r=RAW[id],b=r.base?{...RAW[r.base],n:r.n,note:r.note}:{...r};
+ b.pB=inv(b.big);b.pR=inv(b.reg);b.pG=inv(b.grape);b.pC=b.ch?inv(b.ch):null;
+ b.rB=b.sBig?b.big.map((x,i)=>1-x/b.sBig[i]):b.cBig?b.big.map((x,i)=>x/b.cBig[i]):null;
+ b.rR=b.sReg?b.reg.map((x,i)=>1-x/b.sReg[i]):b.cReg?b.reg.map((x,i)=>x/b.cReg[i]):null;
+ M[id]=b;
+}
+const PRI={flat:[1,1,1,1,1,1],low:[45,20,15,10,5,5],high:[15,15,15,20,15,20]};
+const PN={flat:'均等',low:'低設定多め',high:'高設定多め'};
+const KEYS=['grape','cherry','sB','cB','sR','cR'];
+const SYN={sB:'big',cB:'big',sR:'reg',cR:'reg'};
+const IN={gNow:'g',mG:'g',g0:'g0',bigT:'big',regT:'reg',diff:'diff'};
+const LS='budo-kanpa-v1';
+const fresh=o=>({v:1,m:'myj6',g:0,g0:0,big:0,reg:0,grape:0,cherry:0,sB:0,cB:0,sR:0,cR:0,diff:'',play:'aim',useRev:false,useSplit:true,prior:'flat',view:'all',sample:false,mini:false,padTop:false,url:'',mr:.45,hist:[],...o});
+const keep=()=>({m:st.m,prior:st.prior,view:st.view,play:st.play,useSplit:st.useSplit,mini:st.mini,padTop:st.padTop,url:st.url,mr:st.mr});
+const sample=()=>fresh({g:3000,big:14,reg:11,grape:521,cherry:81,sB:9,cB:5,sR:8,cR:3,diff:1000,sample:true});
+let st=fresh({});
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+const load=()=>{try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.v===1)return fresh(j)}catch(e){}return null};
+const f1=(p,d)=>p>0?'1/'+(1/p).toFixed(d):'—';
+const pc=x=>(x*100).toFixed(1)+'%';
+const cm=x=>Math.round(x).toLocaleString('ja-JP');
+const own=()=>st.g-st.g0;
+let mT;
+const msg=t=>{$('msg').textContent=t;$('m-msg').textContent=t;clearTimeout(mT);mT=setTimeout(()=>{$('msg').textContent='';$('m-msg').textContent=''},2000)};
+
+function rev(m){
+ const G=st.g,D=Number(st.diff);
+ if(!(G>0)||st.diff===''||!Number.isFinite(D))return null;
+ const B=st.big,R=st.reg;
+ const ov=2*(B*(m.rB?avg(m.rB):.3)+R*(m.rR?avg(m.rR):.3));
+ const other=G*(3/7.3+2/m.chA)+(st.play==='full'?G*(14/m.bell+10/m.clown):0)+ov;
+ const k=(D-B*m.bn-R*m.rn-other+3*G)/8;
+ return {k,n:G,ok:k>0&&k/G>1/7.5&&k/G<1/4.8};
+}
+function gc(m){
+ if(st.useRev){const r=rev(m);if(r&&r.ok)return {n:r.n,k:r.k,w:.7,rev:true}}
+ const o=own();
+ if(o>0&&st.grape>0&&st.grape<=o)return {n:o,k:st.grape,w:1,rev:false};
+ return null;
+}
+function post(m,v){
+ const pr=PRI[st.prior]||PRI.flat,g=gc(m),o=own();
+ const okB=st.g>0&&st.big+st.reg<=st.g;
+ const lp=pr.map((w,s)=>{
+  let x=Math.log(w);
+  if(v!=='grape'){
+   if(okB){const b=m.pB[s],r=m.pR[s];x+=st.big*Math.log(b)+st.reg*Math.log(r)+(st.g-st.big-st.reg)*Math.log(1-b-r)}
+   if(st.useSplit&&m.rB){const q=m.rB[s];x+=st.cB*Math.log(q)+st.sB*Math.log(1-q)}
+   if(st.useSplit&&m.rR){const q=m.rR[s];x+=st.cR*Math.log(q)+st.sR*Math.log(1-q)}
+  }
+  if(v!=='bonus'){
+   if(g){const p=m.pG[s];x+=g.w*(g.k*Math.log(p)+(g.n-g.k)*Math.log(1-p))}
+   if(v==='all'&&m.pC&&o>0&&st.cherry>0&&st.cherry<=o){const p=m.pC[s];x+=st.cherry*Math.log(p)+(o-st.cherry)*Math.log(1-p)}
+  }
+  return x;
+ });
+ const mx=Math.max(...lp),e=lp.map(x=>Math.exp(x-mx)),t=e.reduce((a,b)=>a+b,0);
+ return e.map(x=>x/t);
+}
+function nearIdx(o,vals){
+ const ds=vals.map(v=>Math.abs(v-o)),mn=Math.min(...ds);
+ if(vals.every(v=>Math.abs(v-vals[0])<1e-12))return [];
+ return ds.map((d,i)=>d-mn<1e-12?i:-1).filter(i=>i>=0);
+}
+function rows(m){
+ const o=own(),G=st.g,R=[];
+ const add=(lab,obs,vals,d,note)=>R.push({lab,obs,vals,d,note});
+ add('ぶどう',o>0?st.grape/o:null,m.pG,2);
+ add('チェリー',o>0?st.cherry/o:null,m.pC||Array(6).fill(1/m.chA),1,m.pC?'':'設定差なし');
+ add('BIG',G>0?st.big/G:null,m.pB,1);
+ add('REG',G>0?st.reg/G:null,m.pR,1);
+ add('合算',G>0?(st.big+st.reg)/G:null,m.pB.map((x,i)=>x+m.pR[i]),1);
+ add('単独BIG',o>0?st.sB/o:null,m.rB?m.pB.map((x,i)=>x*(1-m.rB[i])):null,1,m.rB?'':'解析値なし');
+ add('チェリーBIG',o>0?st.cB/o:null,m.rB?m.pB.map((x,i)=>x*m.rB[i]):null,1,m.rB?'':'解析値なし');
+ add('単独REG',o>0?st.sR/o:null,m.rR?m.pR.map((x,i)=>x*(1-m.rR[i])):null,1,m.rR?'':'解析値なし');
+ add('チェリーREG',o>0?st.cR/o:null,m.rR?m.pR.map((x,i)=>x*m.rR[i]):null,1,m.rR?'':'解析値なし');
+ return R;
+}
+function render(){
+ const m=M[st.m]||M.myj6,o=own();
+ for(const k of KEYS)$('n-'+k).textContent=st[k];
+ $('r-grape').textContent=o>0&&st.grape>0?f1(st.grape/o,2):'—';
+ $('r-cherry').textContent=o>0&&st.cherry>0?f1(st.cherry/o,1):'—';
+ $('own').textContent='自分で回したG：'+(o>0?cm(o):0)+'G（現在の総回転数−打ち始め）。タップしたボーナスはBIG合計・REG合計にも足されます。';
+ $('smp').hidden=!st.sample;
+ for(const k of KEYS){const e=$('m-'+k),s=String(st[k]);e.textContent=s;e.dataset.n=Math.min(4,s.length)}
+ $('m-rg').textContent=$('r-grape').textContent;
+ document.body.style.setProperty('--mr',st.mr);
+ document.body.classList.toggle('is-mini',!!st.mini);
+ document.body.classList.toggle('pt',!!st.padTop);
+ $('mui').hidden=!st.mini;
+ $('mui').classList.toggle('top',!!st.padTop);
+ $('mPos').textContent=st.padTop?'下へ':'上へ';
+ view();
+ $('m-smp').hidden=!st.sample;
+ const P={all:post(m,'all'),grape:post(m,'grape'),bonus:post(m,'bonus')},p=P[st.view]||P.all,A=P.all,mx=Math.max(...A);
+ $('mini').innerHTML=A.map((x,i)=>'<div class="mb'+(i>2?' hi':'')+'"><b>'+Math.round(x*100)+'%</b><i style="height:'+Math.max(3,x/mx*100).toFixed(1)+'%"></i><span>設定'+(i+1)+'</span></div>').join('');
+ $('bars').innerHTML=p.map((x,i)=>'<div class="row'+(i>2?' hi':'')+'"><span>設定'+(i+1)+'</span><i><u style="width:'+(x*100).toFixed(1)+'%"></u></i><b>'+pc(x)+'</b></div>').join('');
+ $('m-k4').textContent=pc(A[3]+A[4]+A[5]);
+ $('m-k6').textContent=pc(A[5]);
+ $('k4').textContent=pc(p[3]+p[4]+p[5]);
+ $('k6').textContent=pc(p[5]);
+ $('kr').textContent=p.reduce((s,x,i)=>s+x*m.rate[i],0).toFixed(1)+'%';
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===st.view)));
+ const g=gc(m);
+ if(g&&g.n>0){
+  const z=1.96,n=g.n,k=g.k,ph=k/n,dn=n+z*z,c=(k+z*z/2)/dn,h=z*Math.sqrt(k*(n-k)/n+z*z/4)/dn;
+  const ni=nearIdx(ph,m.pG);
+  $('gl').innerHTML='ぶどう <b>'+f1(ph,2)+'</b>（'+(g.rev?'逆算・':'')+cm(n)+'G、95%の範囲は'+f1(c+h,2)+'〜'+f1(c-h,2)+'）。'+(ni.length?'一番近いのは<b>設定'+ni.map(i=>i+1).join('・')+'</b>。':'');
+ }else{$('gl').textContent='現在の総回転数を入れてぶどうを数えると、ここにぶどう確率が出ます。'}
+ const p1=m.pG[0],p6=m.pG[5],pb=(p1+p6)/2,need=Math.round(4*pb*(1-pb)/((p6-p1)**2)/100)*100;
+ $('need').textContent='ぶどうだけで設定1と6を見分ける目安は約'+(need>=10000?(need/10000).toFixed(1)+'万':cm(need))+'G'+(g?'（いま'+cm(g.n)+'G）':'')+'。';
+ const used=[];
+ if(st.g>0)used.push('総回転数'+cm(st.g)+'G・BIG'+st.big+'・REG'+st.reg);
+ if(st.useSplit&&((m.rB&&st.sB+st.cB>0)||(m.rR&&st.sR+st.cR>0)))used.push('チェリー重複の内訳');
+ if(g)used.push(g.rev?'ぶどう（逆算）':'ぶどう');
+ if(m.pC&&o>0&&st.cherry>0)used.push('チェリー');
+ $('used').textContent='総合の計算に使ったもの：'+(used.join('・')||'まだありません')+'（事前分布：'+PN[st.prior]+'）';
+ const nts=[];
+ if(m.note)nts.push(m.note);
+ if(!m.rB&&!m.rR)nts.push('この機種はチェリー重複の解析値がないため、単独・重複の内訳は判別に使わず、BIG・REGの合計で見ています。');
+ else if(!m.rB)nts.push('BIGの単独・重複は解析値がないため、内訳はREGだけ判別に使っています。');
+ $('mnote').textContent=nts.join(' ');
+ const W=[];
+ if(st.g<st.g0)W.push('現在の総回転数が打ち始めより小さくなっています。');
+ if(st.g>=200&&st.big+st.reg===0)W.push('BIG合計・REG合計が0です。データカウンターの値を入れてください（本当に0回なら0回として計算します）。');
+ if(st.g>0&&st.big+st.reg>st.g)W.push('BIG・REGの合計が総回転数に対して多すぎます。');
+ if(st.big<st.sB+st.cB)W.push('BIG合計が、自分で数えたBIG（単独＋チェリー）より少なくなっています。');
+ if(st.reg<st.sR+st.cR)W.push('REG合計が、自分で数えたREG（単独＋チェリー）より少なくなっています。');
+ if(o>0&&st.grape>o/4)W.push('ぶどうが1/4より多く出ています。現在の総回転数を最新にしてください。');
+ if(st.grape>0&&!(o>0))W.push('ぶどう確率を出すには、現在の総回転数を入れてください。');
+ const r=rev(m);
+ if(st.useRev){if(!r)W.push('逆算を使うには差枚と総回転数を入れてください。');else if(!r.ok)W.push('逆算値が不自然なため、判別には自分のカウントを使っています。')}
+ $('warn').innerHTML=W.map(x=>'<li>'+x+'</li>').join('');
+ const kr=A.reduce((s,x,i)=>s+x*m.rate[i],0).toFixed(1)+'%';
+ $('tb').innerHTML=rows(m).map(x=>{
+  const ob=x.obs===null?'—':x.obs===0?'0回':f1(x.obs,x.d);
+  const ni=x.vals&&x.obs>0?nearIdx(x.obs,x.vals):[];
+  const cells=x.vals?x.vals.map((v,i)=>'<td'+(ni.includes(i)?' class="near"':'')+'>'+f1(v,x.d)+'</td>').join(''):'<td class="na">—</td>'.repeat(6);
+  return '<tr><td>'+x.lab+(x.note?' <small>'+x.note+'</small>':'')+'</td><td class="o">'+ob+'</td>'+cells+'</tr>';
+ }).join('')+'<tr><td>機械割</td><td class="o">期待 '+kr+'</td>'+m.rate.map(x=>'<td>'+x.toFixed(1)+'%</td>').join('')+'</tr>';
+ if(r){
+  $('revOut').innerHTML=r.ok?'推定ぶどう 約'+cm(r.k)+'回　<b>'+f1(r.k/r.n,2)+'</b>（'+cm(r.n)+'G）':'逆算値が'+(r.k>0?f1(r.k/r.n,2):'マイナス')+'になり不自然です。差枚・BIG合計・REG合計を確認してください。';
+  $('revNote').textContent=r.ok&&o>0&&st.grape>0?'自分のカウントは'+f1(st.grape/o,2)+'（'+cm(o)+'G）。':'';
+ }else{$('revOut').textContent='差枚と現在の総回転数を入れると、ここに推定ぶどう確率が出ます。';$('revNote').textContent=''}
+}
+function sync(skip){
+ for(const [id,k] of Object.entries(IN)){
+  const e=$(id);if(e===skip)continue;
+  const v=st[k];e.value=v===''||(v===0&&k!=='diff')?'':String(v);
+ }
+ $('mach').value=st.m;$('play').value=st.play;$('prior').value=st.prior;$('useRev').checked=!!st.useRev;$('useSplit').checked=st.useSplit!==false;
+}
+function unsample(skip){st=fresh(keep());sync(skip)}
+function bump(k,d,rec){
+ if(st.sample)unsample();
+ if(d<0&&st[k]<=0)return;
+ st[k]+=d;
+ const t=SYN[k];if(t)st[t]=Math.max(0,st[t]+d);
+ if(rec!==false){st.hist.push([k,d]);if(st.hist.length>300)st.hist.shift()}
+ try{if(navigator.vibrate)navigator.vibrate(8)}catch(e){}
+ sync();render();save();
+ for(const id of ['n-'+k,'m-'+k]){const el=$(id);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
+}
+document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>bump(b.dataset.k,1)));
+document.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>bump(b.dataset.d,-1)));
+/* 表示エリア：URLを入れるとページを中に表示する。YouTubeは埋め込み用のアドレスに変えて、その場で再生する */
+const ENV=location.protocol==='file:'?'file':(window.claude||/claude/i.test(location.hostname))?'claude':'web';
+function normUrl(t){
+ t=String(t||'').trim();if(!t)return '';
+ const m=t.match(/https?:\/\/[^\s"'<>]+/i);
+ const u=m?m[0]:(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t)?'https://'+t:'');
+ try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:''}catch(e){return ''}
+}
+function ytSrc(u){
+ let x;try{x=new URL(u)}catch(e){return null}
+ const h=x.hostname.replace(/^(www|m|music)\./,'');let id=null;
+ if(h==='youtu.be')id=x.pathname.split('/')[1];
+ else if(h==='youtube.com'||h==='youtube-nocookie.com'){
+  if(x.pathname==='/watch')id=x.searchParams.get('v');
+  else{const mm=x.pathname.match(/^\/(?:embed|shorts|live|v)\/([\w-]+)/);if(mm)id=mm[1]}
+ }
+ if(!id||!/^[\w-]{6,}$/.test(id))return null;
+ const t=x.searchParams.get('t')||x.searchParams.get('start')||'';let sec=0;
+ if(/^\d+s?$/.test(t))sec=parseInt(t,10);
+ else{const mm=t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);if(mm)sec=(+mm[1]||0)*3600+(+mm[2]||0)*60+(+mm[3]||0)}
+ return 'https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0'+(sec>0?'&start='+sec:'');
+}
+function view(){
+ const fr=$('mframe'),nt=$('mvnote'),inp=$('mUrl');
+ if(document.activeElement!==inp)inp.value=st.url||'';
+ const yt=st.url?ytSrc(st.url):null,src=st.url?(yt||st.url):'';
+ if(st.mini&&src&&fr.dataset.src!==src){
+  const f=document.createElement('iframe');
+  f.src=src;f.title=yt?'YouTubeの動画':'URLのページ';
+  f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;
+  f.referrerPolicy='strict-origin-when-cross-origin';
+  fr.textContent='';fr.appendChild(f);fr.dataset.src=src;
+ }
+ if(!src&&fr.dataset.src){fr.textContent='';fr.dataset.src=''}
+ fr.hidden=!src;$('mvempty').hidden=!!src;
+ const t=[];
+ if(ENV==='claude')t.push('このリンクのページでは、ほかのサイトを表示できません');
+ else if(ENV==='file'&&(!src||yt))t.push('ファイルのままだとYouTubeが再生できないことがあります');
+ if(src&&!yt)t.push('表示されないときは埋め込み禁止のサイトです');
+ nt.textContent=t.join('。');
+ if(src&&!yt){const a=document.createElement('a');a.href=st.url;a.target='_blank';a.rel='noopener';a.textContent='別タブで開く';nt.append(' ',a)}
+}
+$('murl').addEventListener('submit',e=>{
+ e.preventDefault();
+ const u=normUrl($('mUrl').value);
+ if(!u){msg('URLを確かめてください');return}
+ st.url=u;$('mUrl').blur();render();save();
+});
+$('mUrlX').addEventListener('click',()=>{st.url='';$('mUrl').value='';render();save()});
+/* つまみ：上下にドラッグしてカウンターの高さを変える */
+const rMin=()=>Math.min(.6,Math.max(.3,240/Math.max(1,innerHeight)));
+const rMax=()=>Math.max(.45,Math.min(.75,1-200/Math.max(1,innerHeight)));
+const setR=r=>{st.mr=Math.round(Math.min(rMax(),Math.max(rMin(),r))*1000)/1000;document.body.style.setProperty('--mr',st.mr)};
+let dg=null;
+const gb=$('mgrab');
+gb.addEventListener('pointerdown',e=>{dg={y:e.clientY,r:st.mr};try{gb.setPointerCapture(e.pointerId)}catch(err){}document.body.classList.add('dragging');e.preventDefault()});
+gb.addEventListener('pointermove',e=>{if(!dg)return;const d=(e.clientY-dg.y)/Math.max(1,innerHeight);setR(st.padTop?dg.r+d:dg.r-d)});
+const endDrag=()=>{if(!dg)return;dg=null;document.body.classList.remove('dragging');save()};
+gb.addEventListener('pointerup',endDrag);gb.addEventListener('pointercancel',endDrag);gb.addEventListener('lostpointercapture',endDrag);
+gb.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();setR(st.mr+((e.key==='ArrowUp')!==!!st.padTop?.05:-.05));save()});
+function undo(){const a=st.hist.pop();if(!a){msg('戻せる操作がありません');return}bump(a[0],-a[1],false);msg('1つ戻しました')}
+$('undo').addEventListener('click',undo);
+$('mp-u').addEventListener('click',undo);
+$('miniOn').addEventListener('click',()=>{st.mini=true;render();save();window.scrollTo(0,0)});
+$('miniOff').addEventListener('click',()=>{st.mini=false;render();save()});
+$('mPos').addEventListener('click',()=>{st.padTop=!st.padTop;render();save()});
+for(const [id,k] of Object.entries(IN))$(id).addEventListener('input',e=>{
+ if(st.sample)unsample(e.target);
+ const s=e.target.value.trim();
+ if(k==='diff')st.diff=s===''?'':(Math.round(Number(s))||0);
+ else st[k]=Math.max(0,Math.floor(Number(s))||0);
+ sync(e.target);render();save();
+});
+$('mach').addEventListener('change',e=>{st.m=e.target.value;render();save()});
+$('prior').addEventListener('change',e=>{st.prior=e.target.value;render();save()});
+$('play').addEventListener('change',e=>{st.play=e.target.value;render();save()});
+$('useRev').addEventListener('change',e=>{st.useRev=e.target.checked;render();save()});
+$('useSplit').addEventListener('change',e=>{st.useSplit=e.target.checked;render();save()});
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{st.view=b.dataset.v;render();save()}));
+$('sign').addEventListener('click',()=>{if(st.sample)unsample();if(st.diff===''||st.diff===0)return;st.diff=-st.diff;sync();render();save()});
+$('clr').addEventListener('click',()=>{unsample();render();save()});
+let armT;
+$('reset').addEventListener('click',e=>{
+ const b=e.currentTarget;
+ if(!b.hasAttribute('data-armed')){b.setAttribute('data-armed','');b.textContent='もう一度押すと0に戻ります';clearTimeout(armT);armT=setTimeout(()=>{b.removeAttribute('data-armed');b.textContent='カウントを0に戻す'},3000);return}
+ clearTimeout(armT);b.removeAttribute('data-armed');b.textContent='カウントを0に戻す';
+ st=fresh(keep());sync();render();save();msg('0に戻しました');
+});
+$('copy').addEventListener('click',async()=>{
+ const m=M[st.m]||M.myj6,o=own(),p=post(m,'all');
+ const t=m.n+' 総回転数'+st.g+'G BIG'+st.big+' REG'+st.reg+'（合算'+(st.g>0&&st.big+st.reg>0?f1((st.big+st.reg)/st.g,1):'—')+'） ぶどう'+(o>0&&st.grape>0?f1(st.grape/o,2):'—')+'（'+Math.max(0,o)+'G） 単独BIG'+st.sB+' チェリーBIG'+st.cB+' 単独REG'+st.sR+' チェリーREG'+st.cR+' → 設定4以上'+pc(p[3]+p[4]+p[5])+' 設定6 '+pc(p[5]);
+ try{await navigator.clipboard.writeText(t);msg('コピーしました')}catch(err){msg('コピーできませんでした')}
+});
+function start(d){
+ st=d&&d.v===1?fresh(d):(load()||sample());
+ if(!M[st.m])st.m='myj6';
+ sync();render();
+ window.claude?.hot?.snapshot?.(()=>st);
+}
+const H=window.claude?.hot;
+H?.ready?H.ready(start):start(H?.data??{});
+}
+</script>
+</body>
+</html>
