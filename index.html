@@ -7,8 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ぶどう看破">
 <meta name="theme-color" content="#1d0b28">
+<meta name="robots" content="noindex,nofollow">
 <title>ぶどう看破カウンター</title>
-<meta name="claude:search" content="ジャグラーシリーズの設定判別カウンター。機種を選び、ぶどう・チェリー・単独BIG・チェリー重複BIG・単独REG・チェリー重複REGをタップで数えると、設定1〜6の期待度がバーで出る。差枚からのぶどう逆算と、設定ごとの確率表も付いた小役カウンター兼設定推測ツールで、濃いぶどう色の画面に大きなぶどうボタンが並ぶ。ミニ表示では画面を上下に分け、上にURLのページやYouTube動画を表示しながら下の大きな6つのボタンで数えられ、つまみで境目を動かせる。">
+<meta name="claude:search" content="ジャグラーシリーズの設定判別カウンター。機種を選び、ぶどう・チェリー・単独BIG・チェリー重複BIG・単独REG・チェリー重複REGをタップで数えると、設定1〜6の期待度がバーで出る。差枚からのぶどう逆算と、設定ごとの確率表も付いた小役カウンター兼設定推測ツールで、濃いぶどう色の画面に大きなぶどうボタンが並ぶ。ミニ表示では画面を上下に分け、上にURLのページやGoogle検索、YouTube動画を表示しながら下の大きな6つのボタンで数えられ、つまみで境目を動かせる。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
@@ -310,7 +311,9 @@ details a{color:#e7c8ff}
 .mframe iframe{display:block;width:100%;height:100%;border:0}
 .mvempty{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:0;padding:8px;text-align:center;color:var(--mut);font-size:13px;line-height:1.45;border:1px dashed var(--ln);border-radius:12px}
 .mvempty small{font-size:12px;opacity:.85}
-.mframe[hidden],.mvempty[hidden]{display:none}
+.mvblock{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0;padding:12px;text-align:center;color:var(--mut);font-size:13px;line-height:1.45;border:1px dashed var(--ln);border-radius:12px}
+.mvbgo{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;background:var(--gr);color:#fff;font-weight:800;text-decoration:none}
+.mframe[hidden],.mvempty[hidden],.mvblock[hidden]{display:none}
 .dragging,.dragging *{-webkit-user-select:none;user-select:none}
 .dragging .mframe iframe{pointer-events:none}
 .mui{position:fixed;left:0;right:0;bottom:0;height:var(--mh);display:flex;flex-direction:column;gap:8px;padding:10px max(8px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));background:var(--pan);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
@@ -356,13 +359,14 @@ details a{color:#e7c8ff}
 </style>
 <div class="mview" id="mview">
  <form class="murl" id="murl" autocomplete="off" novalidate>
-  <input id="mUrl" type="url" inputmode="url" placeholder="YouTubeなどのURLを貼り付け" aria-label="表示するページのURL" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+  <input id="mUrl" type="url" inputmode="url" placeholder="URLか検索ワード" aria-label="表示するページのURLか、Googleで調べる言葉" autocapitalize="off" spellcheck="false" enterkeyhint="go">
   <button type="submit">表示</button>
   <button type="button" id="mUrlX" aria-label="表示を閉じてURLを消す">×</button>
  </form>
  <p class="mvnote" id="mvnote"></p>
  <div class="mframe" id="mframe" hidden></div>
- <p class="mvempty" id="mvempty">URLを入れると、ここに表示します<small>動画の小窓（ピクチャ・イン・ピクチャ）を置く場所にも使えます</small></p>
+ <p class="mvempty" id="mvempty">URLか検索ワードを入れると、ここに表示します<small>動画の小窓（ピクチャ・イン・ピクチャ）を置く場所にも使えます</small></p>
+ <div class="mvblock" id="mvblock" hidden><p id="mvbtxt" style="margin:0"></p><a class="mvbgo" id="mvbgo" target="_blank" rel="noopener">別タブで開く</a></div>
 </div>
 <div class="mui" id="mui" hidden>
  <div class="mgrab" id="mgrab" role="separator" aria-orientation="horizontal" aria-label="カウンターの大きさを変える（上下にドラッグ）" tabindex="0"></div>
@@ -579,7 +583,7 @@ const ENV=location.protocol==='file:'?'file':(window.claude||/claude/i.test(loca
 function normUrl(t){
  t=String(t||'').trim();if(!t)return '';
  const m=t.match(/https?:\/\/[^\s"'<>]+/i);
- const u=m?m[0]:(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t)?'https://'+t:'');
+ const u=m?m[0]:(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t)?'https://'+t:'https://www.google.com/search?q='+encodeURIComponent(t));
  try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:''}catch(e){return ''}
 }
 function ytSrc(u){
@@ -596,10 +600,23 @@ function ytSrc(u){
  else{const mm=t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);if(mm)sec=(+mm[1]||0)*3600+(+mm[2]||0)*60+(+mm[3]||0)}
  return 'https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0'+(sec>0?'&start='+sec:'');
 }
+/* Googleは igu=1 を付けると中に表示できる（Googleの非公式な仕様なので、いつか使えなくなる可能性あり） */
+function gSrc(u){
+ let x;try{x=new URL(u)}catch(e){return null}
+ if(!/(^|\.)google\.(com|co\.jp)$/i.test(x.hostname))return null;
+ if(x.pathname==='/'||x.pathname==='/webhp')return 'https://'+x.hostname+'/webhp?igu=1';
+ if(x.pathname==='/search'){x.searchParams.set('igu','1');return x.href}
+ return null;
+}
+/* 中に表示できないと分かっているサイト（サイト側が埋め込みを禁止） */
+const BLOCK=/(^|\.)(x\.com|twitter\.com|yahoo\.co\.jp|yahoo\.com|facebook\.com|instagram\.com|dmm\.com|site777\.jp|ana-slo\.com|slorepo\.com|chonborista\.com|minpachi\.com)$/i;
 function view(){
  const fr=$('mframe'),nt=$('mvnote'),inp=$('mUrl');
  if(document.activeElement!==inp)inp.value=st.url||'';
- const yt=st.url?ytSrc(st.url):null,src=st.url?(yt||st.url):'';
+ const yt=st.url?ytSrc(st.url):null,gg=st.url&&!yt?gSrc(st.url):null;
+ let host='';try{host=new URL(st.url).hostname}catch(e){}
+ const blocked=!!st.url&&!yt&&!gg&&BLOCK.test(host);
+ const src=st.url&&!blocked?(yt||gg||st.url):'';
  if(st.mini&&src&&fr.dataset.src!==src){
   const f=document.createElement('iframe');
   f.src=src;f.title=yt?'YouTubeの動画':'URLのページ';
@@ -608,13 +625,15 @@ function view(){
   fr.textContent='';fr.appendChild(f);fr.dataset.src=src;
  }
  if(!src&&fr.dataset.src){fr.textContent='';fr.dataset.src=''}
- fr.hidden=!src;$('mvempty').hidden=!!src;
+ fr.hidden=!src;$('mvempty').hidden=!!st.url;$('mvblock').hidden=!blocked;
+ if(blocked){$('mvbtxt').textContent=host.replace(/^www\./,'')+' は、サイト側の設定でここには表示できません';$('mvbgo').href=st.url}
  const t=[];
  if(ENV==='claude')t.push('このリンクのページでは、ほかのサイトを表示できません');
  else if(ENV==='file'&&(!src||yt))t.push('ファイルのままだとYouTubeが再生できないことがあります');
- if(src&&!yt)t.push('表示されないときは埋め込み禁止のサイトです');
+ if(gg)t.push('リンク先が表示されないときは、長押しして別タブで開いてください');
+ else if(src&&!yt)t.push('表示されないときは埋め込み禁止のサイトです');
  nt.textContent=t.join('。');
- if(src&&!yt){const a=document.createElement('a');a.href=st.url;a.target='_blank';a.rel='noopener';a.textContent='別タブで開く';nt.append(' ',a)}
+ if(src&&!yt&&!gg){const a=document.createElement('a');a.href=st.url;a.target='_blank';a.rel='noopener';a.textContent='別タブで開く';nt.append(' ',a)}
 }
 $('murl').addEventListener('submit',e=>{
  e.preventDefault();
